@@ -1,0 +1,10 @@
+**Context Budget Guardrails**
+- Hard limit: total_tokens(input) + max_output_tokens <= 180k (safety margin under 200k).
+- Set max_output_tokens to 8000 by default; lower further if input exceeds 170k.
+- Never inline large files, logs, or data. Reference by path and summarize instead.
+- If a file > 200 KB or > 2,000 lines:
+  1) Create a summary.md (bulleted key points).
+  2) Use that summary in the main prompt.
+- Keep examples to ≤ 3, each ≤ 20 lines.
+- If token estimate > 180k:
+  - Abort with a short report listing the largest contributors (files/sections) and propose a trimmed plan.

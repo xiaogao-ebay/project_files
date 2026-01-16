@@ -1,0 +1,81 @@
+Step 1: (NEED TO ADD CONTEXT FILE IN THE PROMPT)
+Cline, in a new file src/query_transactions.sql, write a SQL query (SparkSQL compliant) that pulls 12 weeks of data from P_zeta_autoetl_V.TDS_EXPORT_TRANS grouped by
+VERTICAL, C2C_B2C, SHIPPING_PROGRAM, SHIP_FROM_COUNTRY (United States, United Kingdom, Germany only), ORDER_VALUE_BUCKET, and top 10 SHIP_TO_COUNTRY by GMV_USD,
+computing metrics
+    • transactions_count = count(distinct item_id, transaction_id)
+    • gmv_usd = sum(gmv_usd)
+and the time dimension = RETAIL_WK_END_DATE.
+Output: A new folder src is created within which query_transactions.sql file has been created having the query
+
+-----------------------------------------------------
+Step 2:(NEED TO ADD CONTEXT FILE IN THE PROMPT)
+Define export transaction
+% change to define magnitude of the problem
+Create a new directory "data"
+And then run sql-test.py with that file:
+python sql-test.py "placeholder" -f src/query_transactions.sql -o data/transactions_sample.csv
+after running, summarize row count and top 5 rows
+Output: Query transactions file that was created in step 1 is executed using the sql_test.py file and the data is stored in a csv file
+Top 5 rows are displayed to show data
+
+------------------------------------------------------
+Step 3:
+Create src/analysis.py that loads data/transactions_sample.csv with pandas and computes:
+    ○ week-over-week changes for transactions_count and gmv_usd
+    ○ contribution to growth (ctg) = Δmetric / Σ|Δmetric| per dimension.
+output data/ctg_summary.parquet and print top 5 drivers and draggers
+
+-------------------------------------------------------
+Step 4:(NEED TO ADD CONTEXT FILE IN THE PROMPT)
+**Streamlit Dashboard (src/app_dashboard.py)**:
+   - Load data/transactions_sample.csv (not hardcoded CTG data)
+   - Week selector with automatic previous week determination
+   - 2 Centered KPI cards, one for transactions_count and another for gmv_usd showing:
+     * Current period value
+     * Percentage change from previous week
+     * Previous week gross number below the percentage change
+     * If change is negative, format in red with a down arrow, otherwise format it in green with an up arrow
+   - SHIP_FROM_COUNTRY filter in sidebar
+   - Sequential dimension selection (dropdown to add dimensions one by one) in the main section and not in sidebar:
+     * VERTICAL, C2C_B2C, SHIPPING_PROGRAM, ORDER_VALUE_BUCKET, SHIP_TO_COUNTRY
+   - Metric selection radio button (transactions_count or gmv_usd)
+   - **CTG Calculation Logic**:
+     * For any selected filters, calculate CTG as: (change for each dimension value) / (previous period total) for single dimension, combined grouping for multiple dimensions
+     * This makes CTG represent contribution to overall percentage change
+     * Total CTG should sum to the overall % change between weeks, not 100%
+   - **Waterfall Chart**:
+     * Show CTG by selected dimension values
+     * Positive contributors in GREEN bars
+     * Negative contributors in RED bars
+     * Y-axis shows CTG as percentage contribution to growth
+     * Total should equal the overall weekly % change
+   - Detailed CTG breakdown table with formatting
+   - Validation showing Total CTG = Expected % Change
+   - Use Plotly for charts (no custom theme)
+   - Use modern Streamlit parameters (width='stretch' not use_container_width)
+   - Added proper handling for empty dimension selection with `if len(selected_dimensions) == 0:` condition
+**Key Requirements**:
+   - CTG calculation must be dynamic based on filtered data
+   - When SHIP_FROM_COUNTRY filter is applied, calculate CTG only for that subset
+   - Waterfall chart colors: Green for positive, Red for negative values
+   - CTG represents contribution to percentage change, not proportion of absolute change
+   - Mathematical validation that sum of CTGs equals overall percentage change
+   - Sequential dimension selection allowing incremental analysis
+   - Professional dashboard layout with proper spacing and organization
+
+---------------------------------------------------------------------------
+Step 5: Use pychomsky_install.txt to install dependencies
+
+Step 6:
+Use LLMChatClient from llm_chat_boilerplate.py to Add an AI Insights tab to the streamlit dashboard with following requirements:
+- Use full width layout, no columns with header, description, context info bar showing user selected_dimensions
+- Do the AI integration, use LLMChatClient with temperature=0.1 and max_tokens=800
+- Generate insights as a data analyst, dynamically looking at the current user selection and corresponding numbers
+write the key drivers of change based on ctg data and summarize the business impact (edited) 
+Step 8: Test the dashboard with realistic user scenarios: 
+Test filter combinations and ensure every number, chart, and insight reflects the selected parameters. 
+Simulate actual user workflows end-to-end.
+
+Step 7: Push all files from the current project to shatsrivastava/shipping repository using git-server.
+Include complete project structure with source code, documentation, and configuration files.
+
